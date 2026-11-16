@@ -25,7 +25,7 @@ code_theme = "auto"           # <pre> highlighting: auto | none | a chroma style
 
 [ui]
 mouse = true                  # hold shift to select text with the mouse
-notify = "auto"               # auto | herdr | terminal | off
+notify = "terminal"           # terminal | off
 file_manager = ""             # opens the attachments folder (gf), e.g. "thunar"; "" uses xdg-open
 
 [icons]
@@ -117,9 +117,9 @@ name their target ("Status for 3 issues").
 | `e` | edit the summary, description, steps to reproduce or additional information |
 | `r` | add a note (reply) |
 | `m` | toggle monitoring (👁️ marks monitored issues) |
-| `o` | open the issue in a new pane (herdr or kitty) |
+| `o` | open the issue in a new kitty window |
 | `O` | open in browser |
-| `A` | ask Claude about the issue in a new pane (herdr or kitty) |
+| `A` | ask Claude about the issue in a new kitty window |
 | `y` | copy the issue URL (OSC 52, works over SSH) |
 | `C` | create issue |
 | `D` | delete issue(s) |
@@ -159,24 +159,22 @@ refreshes on `list.auto_refresh`, including hosts you aren't looking at.
 When an issue appears in a list that wasn't there before, the status bar
 says so ("2 new on work: #41 …") and a notification goes out:
 
-- `notify = "auto"` uses [herdr](https://herdr.dev)'s `herdr notification
-  show` inside herdr, and the terminal's own notification (OSC 9: iTerm2,
-  WezTerm, Ghostty, kitty, Windows Terminal) elsewhere.
-- `"herdr"` or `"terminal"` force one; `"off"` keeps only the status bar.
+- `notify = "terminal"` uses the terminal's own notification (OSC 9: iTerm2,
+  WezTerm, Ghostty, kitty, Windows Terminal).
+- `"off"` keeps only the status bar.
 
 Issues you reported or just created don't count, and neither does the first
 load or a filter change. The window title shows the unread count across all
 hosts, e.g. `(3) mantis-tui`. Setting `list.auto_refresh = "0"` turns all of
 this off.
 
-**Panes.** `o` and `A` open a new pane. Inside [herdr](https://herdr.dev)
-it's a herdr pane. Elsewhere in [kitty](https://sw.kovidgoyal.net/kitty/)
+**Panes.** `o` and `A` open a new pane. In [kitty](https://sw.kovidgoyal.net/kitty/)
 it's a new kitty window (an OS window, not a split), through `kitten @ launch`,
 which needs `allow_remote_control` and `listen_on` in `kitty.conf`. The window gets
 mantis-tui's own environment (PATH and host tokens) and runs the command under
 `$SHELL -c`. In any other terminal the keys only say what they need.
 
-**Open in a pane.** `o` opens a new pane (in herdr, to the right on a wide terminal, below on a tall one)
+**Open in a pane.** `o` opens a new pane
 named after the issue (`Issue 0019112`) and runs
 `mantis-tui --host <host> --issue <id>` in it: a second mantis-tui
 that shows only that issue, so you can keep it open beside the list. Backing
@@ -184,7 +182,7 @@ out of the issue (`h`, `q`, `esc`) quits it and the pane closes. It leaves
 the other hosts, new-issue alerts and read marks to the mantis-tui that
 opened it, which marks the issue read. `--issue` also works by hand.
 
-**Ask Claude.** `A` opens a new pane (placed as for `o`) and
+**Ask Claude.** `A` opens a new pane and
 runs `issue.ask` in it, with `{id}`, `{host}` and `{url}` filled in. The
 default starts Claude Code on the issue. Any shell command works; set
 `ask = ""` to turn the key off.
@@ -204,7 +202,7 @@ on its notes (pasted screenshots usually live on notes). The chosen file is
 downloaded to `$XDG_CACHE_HOME/mantis-tui/files/<host>/<issue>/` (private,
 and reused next time). Images are shown full screen with `kitten icat` when
 kitty is installed and the terminal supports its graphics protocol (kitty,
-Ghostty, WezTerm, and herdr inside them). In the viewer, `n`/`p` (or `→`/`←`)
+Ghostty, WezTerm). In the viewer, `n`/`p` (or `→`/`←`)
 step through the issue's other images, downloading each when it's reached,
 and `q`, `enter` or `esc` returns. Other files, and images when graphics
 aren't available, open with `xdg-open`, but only PDFs,
@@ -217,7 +215,7 @@ directory.
 **Inline images.** In a terminal that supports kitty graphics, the issue
 view also draws each PNG, JPEG or GIF attachment as a thumbnail (up to 12
 rows tall) under its note. Thumbnails load in the background, use kitty's
-Unicode placeholders (so they work inside herdr and scroll with the text),
+Unicode placeholders (so they scroll with the text),
 and are deleted from the terminal when you quit. The list's preview pane
 doesn't draw them, and `ga` still opens an image full size.
 

@@ -1,10 +1,8 @@
 package tui
 
 import (
-	"context"
 	"fmt"
 	"strings"
-	"time"
 	"unicode"
 
 	tea "charm.land/bubbletea/v2"
@@ -12,23 +10,11 @@ import (
 	"github.com/whleucka/mantis-tui/internal/mantis"
 )
 
-// Notifier announces new issues outside the TUI. Mode is "herdr",
-// "terminal" or "off" (the CLI resolves "auto").
-type Notifier struct {
-	Mode  string
-	Herdr func(ctx context.Context, title, body string) error
+// newIssuesMsg reports issues that appeared in a host's list.
+type newIssuesMsg struct {
+	host   string
+	issues []mantis.Issue
 }
-
-const notifyTimeout = 5 * time.Second
-
-type (
-	// newIssuesMsg reports issues that appeared in a host's list.
-	newIssuesMsg struct {
-		host   string
-		issues []mantis.Issue
-	}
-	notifyFailedMsg struct{ err error }
-)
 
 // detectNew returns the issues in all that the list has not shown before.
 // The first complete load (and the first after a filter change) only
@@ -76,28 +62,13 @@ func (m *Model) onNewIssues(msg newIssuesMsg) tea.Cmd {
 	return m.notify(fmt.Sprintf("mantis-tui: %d new on %s", len(msg.issues), msg.host), strings.Join(parts, " · "))
 }
 
-// notify sends a notification the configured way. Issue summaries are
-// untrusted, so control characters never reach herdr or the terminal.
+// notify sends a terminal notification when they're on. Issue summaries
+// are untrusted, so osc9 keeps control characters out of the terminal.
 func (m *Model) notify(title, body string) tea.Cmd {
-	title, body = clean(title), clean(body)
-	switch m.opts.Notify.Mode {
-	case "herdr":
-		send := m.opts.Notify.Herdr
-		if send == nil {
-			return nil
-		}
-		return func() tea.Msg {
-			ctx, cancel := context.WithTimeout(context.Background(), notifyTimeout)
-			defer cancel()
-			if err := send(ctx, title, body); err != nil {
-				return notifyFailedMsg{err}
-			}
-			return nil
-		}
-	case "terminal":
-		return tea.Raw(osc9(title + ": " + body))
+	if !m.opts.Notify {
+		return nil
 	}
-	return nil
+	return tea.Raw(osc9(title + ": " + body))
 }
 
 // osc9 is the desktop-notification escape sequence most modern terminals

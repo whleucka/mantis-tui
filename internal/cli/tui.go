@@ -48,7 +48,7 @@ func (o *globalOpts) runTUI(cmd *cobra.Command) error {
 		},
 		OpenURL:      o.deps.openURL,
 		Seen:         config.LoadSeen(config.DefaultSeenPath(os.Getenv)),
-		Notify:       notifierFor(cfg.UI.Notify, os.Getenv, exec.LookPath),
+		Notify:       cfg.UI.Notify == "terminal",
 		RunInPane:    paneRunnerFor(os.Getenv, exec.LookPath, cwd, execRun),
 		IssueCommand: o.issueCommand(),
 		FilesDir:     config.DefaultFilesDir(os.Getenv),
@@ -68,7 +68,7 @@ func (o *globalOpts) runTUI(cmd *cobra.Command) error {
 		// The instance that opened this pane owns the shared state: read
 		// marks, the last host and new-issue alerts.
 		opts.Issue = o.issue
-		opts.Seen, opts.Notify, opts.SaveLastHost, opts.Lists = nil, tui.Notifier{}, nil, nil
+		opts.Seen, opts.Notify, opts.SaveLastHost, opts.Lists = nil, false, nil, nil
 	}
 	model := tui.New(opts)
 	_, err = tea.NewProgram(model, tea.WithContext(cmd.Context())).Run()

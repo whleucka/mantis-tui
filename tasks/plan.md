@@ -30,12 +30,6 @@ path, and finally polish.
 - **Bubble Tea v2.** v2 was stable (v2.0.10) at Task 1, so the user approved
   using v2 (bubbletea, bubbles and lipgloss from the `charm.land/*` import
   paths) instead of v1. SPEC.md's Tech Stack table has been updated.
-- **Manual checks run in herdr panes.** The user works inside herdr, a
-  terminal multiplexer for agents. Each "Manual" verification step launches
-  `mantis-tui` in a sibling pane (`herdr pane split --current --no-focus`),
-  drives it with `herdr pane send-keys` / `run`, and reads the screen with
-  `herdr pane read`. This replaces asking the user to try things by hand,
-  and is especially useful for the nvim `$EDITOR` round trips.
 - **The TUI is one flat `internal/tui` package** with a file per view,
   instead of the planned sub-packages. Views have to send actions to the
   root (open issue, act on the selection), and sub-packages would need an

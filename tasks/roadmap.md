@@ -72,7 +72,7 @@ Size: **S** ≈ an evening, **M** ≈ a few sessions, **L** ≈ a phase of its o
 |---|---|---|
 | 3.1 ★ | **`mantis-tui mcp`: a built-in MCP server.** Expose list/show/files/download/note/update/assign/create as MCP tools over stdio, reusing `service`. Writes are flagged so Claude Code asks first. This replaces the CLI-plus-curl approach in `docs/mantis-agent.md`, gives Claude structured results and errors, and `A` (ask Claude) can launch with it pre-wired. Images from `download` can be returned as image content, so Claude can *see* screenshots. | M |
 | 3.2 ★ | **Git awareness.** Find the issue id in the current branch (`fix/19112-login`) or the last commit. `mantis-tui note -` with no id uses it; `mantis-tui branch <id>` makes `<id>-<slug-of-summary>`; and `mantis-tui hook install` adds a post-commit hook (opt-in) that posts `Commit abc123: subject` as a note on the branch's issue. In the TUI, the issue view shows "branch `19112-login` exists locally" when it finds one. | M |
-| 3.3 | **Headless watcher.** `mantis-tui watch` runs only the new-issue/unread notifier (no UI), for a systemd user unit or a herdr background pane, with `--once` for cron and a JSON line per event for scripting. | S |
+| 3.3 | **Headless watcher.** `mantis-tui watch` runs only the new-issue/unread notifier (no UI), for a systemd user unit, with `--once` for cron and a JSON line per event for scripting. | S |
 | 3.4 | **Daily digest.** `mantis-tui digest [--since 24h] [--json]`: what changed on your assigned, reported and monitored issues (new notes, status changes, new issues), grouped by issue. Good standup input, and good input for Claude via 3.1. | S |
 
 ---

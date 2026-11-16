@@ -25,7 +25,7 @@ var ErrNoConfig = errors.New("no config file")
 var Filters = []string{"all", "assigned", "reported", "monitored", "unassigned"}
 
 // NotifyModes are the ways the TUI can announce new issues.
-var NotifyModes = []string{"auto", "herdr", "terminal", "off"}
+var NotifyModes = []string{"terminal", "off"}
 
 // PreviewLayouts are where the TUI can put the preview pane.
 var PreviewLayouts = []string{"auto", "right", "bottom"}
@@ -130,7 +130,7 @@ func Defaults() *Config {
 			PreviewLayout: "auto",
 		},
 		Issue: IssueConfig{AutoRefresh: Duration{120 * time.Second}, Ask: DefaultAsk, CodeTheme: "auto"},
-		UI:    UIConfig{Mouse: true, Notify: "auto"},
+		UI:    UIConfig{Mouse: true, Notify: "terminal"},
 		Icons: Icons{
 			Immediate: "🔥",
 			Urgent:    "⚠️",

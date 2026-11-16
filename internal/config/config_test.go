@@ -47,7 +47,7 @@ func TestLoadAppliesDefaults(t *testing.T) {
 	if cfg.List.PageSize != 100 || cfg.List.MaxIssues != 1000 || cfg.List.Sort != "updated" {
 		t.Errorf("chunk defaults = %d / %d", cfg.List.PageSize, cfg.List.MaxIssues)
 	}
-	if !cfg.List.Preview || cfg.List.PreviewLayout != "auto" || !cfg.UI.Mouse || cfg.UI.Notify != "auto" {
+	if !cfg.List.Preview || cfg.List.PreviewLayout != "auto" || !cfg.UI.Mouse || cfg.UI.Notify != "terminal" {
 		t.Error("list.preview and ui.mouse should default to true")
 	}
 }

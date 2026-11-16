@@ -188,9 +188,8 @@ func TestActionsFromIssueView(t *testing.T) {
 func TestAskRunsTheTemplateInAPane(t *testing.T) {
 	h := actionsHarness(t)
 	var got string
-	var gotRight bool
-	h.m.opts.RunInPane = func(_ context.Context, command, _ string, right bool) error {
-		got, gotRight = command, right
+	h.m.opts.RunInPane = func(_ context.Context, command, _ string) error {
+		got = command
 		return nil
 	}
 	h.m.opts.Config.Issue.Ask = "ask {id} on {host} at {url}"
@@ -198,29 +197,20 @@ func TestAskRunsTheTemplateInAPane(t *testing.T) {
 	if want := "ask 5 on alpha at https://alpha.example.test/view.php?id=5"; got != want {
 		t.Errorf("command = %q, want %q", got, want)
 	}
-	if !gotRight {
-		t.Error("a 120x40 terminal should split to the right")
-	}
 	if !strings.Contains(h.view(), "asking about #5") {
 		t.Errorf("status should confirm:\n%s", h.view())
-	}
-
-	h.send(winSize(80, 50))
-	h.keys("A")
-	if gotRight {
-		t.Error("an 80x50 terminal should split below")
 	}
 }
 
 func TestAskReportsWhyItCannot(t *testing.T) {
 	for _, tt := range []struct {
 		name, template string
-		run            func(context.Context, string, string, bool) error
+		run            func(context.Context, string, string) error
 		want           string
 	}{
-		{"no pane runner", "claude", nil, "needs herdr or kitty"},
-		{"disabled", "", func(context.Context, string, string, bool) error { return nil }, "issue.ask is empty"},
-		{"pane failed", "claude", func(context.Context, string, string, bool) error { return errors.New("split broke") }, "split broke"},
+		{"no pane runner", "claude", nil, "needs kitty"},
+		{"disabled", "", func(context.Context, string, string) error { return nil }, "issue.ask is empty"},
+		{"pane failed", "claude", func(context.Context, string, string) error { return errors.New("split broke") }, "split broke"},
 	} {
 		h := actionsHarness(t)
 		h.m.opts.RunInPane = tt.run
@@ -235,7 +225,7 @@ func TestAskReportsWhyItCannot(t *testing.T) {
 func TestOpenInPaneRunsTheIssueCommand(t *testing.T) {
 	h := actionsHarness(t)
 	var got, label string
-	h.m.opts.RunInPane = func(_ context.Context, command, l string, _ bool) error {
+	h.m.opts.RunInPane = func(_ context.Context, command, l string) error {
 		got, label = command, l
 		return nil
 	}
@@ -261,7 +251,7 @@ func TestOpenInPaneNeedsAPaneRunner(t *testing.T) {
 	h := actionsHarness(t)
 	h.m.opts.IssueCommand = func(string, int) string { return "x" }
 	h.keys("o")
-	if !strings.Contains(h.view(), "needs herdr or kitty") {
+	if !strings.Contains(h.view(), "needs kitty") {
 		t.Errorf("status should say why:\n%s", h.view())
 	}
 }

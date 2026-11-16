@@ -1,9 +1,7 @@
 package tui
 
 import (
-	"context"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -12,23 +10,11 @@ import (
 	"github.com/whleucka/mantis-tui/internal/mantis"
 )
 
-type sent struct{ title, body string }
-
-// recordNotifications switches the model to a herdr notifier that records.
-func recordNotifications(h *harness) func() []sent {
-	var mu sync.Mutex
-	var got []sent
-	h.m.opts.Notify = Notifier{Mode: "herdr", Herdr: func(_ context.Context, title, body string) error {
-		mu.Lock()
-		defer mu.Unlock()
-		got = append(got, sent{title, body})
-		return nil
-	}}
-	return func() []sent {
-		mu.Lock()
-		defer mu.Unlock()
-		return append([]sent(nil), got...)
-	}
+// recordNotifications turns terminal notifications on and returns the ones
+// sent so far, as "title: body".
+func recordNotifications(h *harness) func() []string {
+	h.m.opts.Notify = true
+	return func() []string { return append([]string(nil), h.notes...) }
 }
 
 func addIssue(h *harness, host string, id int, summary string, reporter int) {
@@ -44,7 +30,7 @@ func TestNewIssueNotifiesOnceAfterTheFirstLoad(t *testing.T) {
 	addIssue(h, "alpha", 9, "Login broken", 7)
 	h.listTick()
 	got := notes()
-	if len(got) != 1 || got[0].title != "mantis-tui: 1 new on alpha" || got[0].body != "#9 Login broken" {
+	if len(got) != 1 || got[0] != "mantis-tui: 1 new on alpha: #9 Login broken" {
 		t.Fatalf("notifications = %+v", got)
 	}
 	if !strings.Contains(lastLine(h.view()), "1 new: #9 Login broken") {
@@ -64,7 +50,7 @@ func TestNotificationListsThreeAndCountsTheRest(t *testing.T) {
 	}
 	h.keys("R") // a manual refresh finds new issues too
 	got := notes()
-	if len(got) != 1 || got[0].title != "mantis-tui: 5 new on alpha" || !strings.HasSuffix(got[0].body, "· and 2 more") {
+	if len(got) != 1 || !strings.HasPrefix(got[0], "mantis-tui: 5 new on alpha: ") || !strings.HasSuffix(got[0], "· and 2 more") {
 		t.Errorf("notifications = %+v", got)
 	}
 }
@@ -123,7 +109,7 @@ func TestBackgroundHostIsWatched(t *testing.T) {
 	addIssue(h, "beta", 50, "Over there", 7)
 	h.send(refreshTickMsg{host: "beta", target: "list", gen: beta.list.tickGen})
 	got := notes()
-	if len(got) != 1 || got[0].title != "mantis-tui: 1 new on beta" {
+	if len(got) != 1 || !strings.HasPrefix(got[0], "mantis-tui: 1 new on beta: ") {
 		t.Fatalf("notifications = %+v", got)
 	}
 	if !strings.Contains(lastLine(h.view()), "1 new on beta: #50 Over there") {
@@ -148,9 +134,9 @@ func TestListRefreshesOutsideTheListScreen(t *testing.T) {
 	}
 }
 
-func TestTerminalAndOffModes(t *testing.T) {
+func TestNotificationsOnAndOff(t *testing.T) {
 	h := refreshHarness(t, 1)
-	h.m.opts.Notify = Notifier{Mode: "terminal"}
+	h.m.opts.Notify = true
 	msg := h.m.notify("mantis-tui: 1 new on alpha", "#9 evil\x1b]0;pwned\x07 \u009bsummary")()
 	raw, ok := msg.(tea.RawMsg)
 	if !ok {
@@ -164,7 +150,7 @@ func TestTerminalAndOffModes(t *testing.T) {
 		t.Errorf("control characters from the summary must be removed: %q", seq)
 	}
 
-	h.m.opts.Notify = Notifier{Mode: "off"}
+	h.m.opts.Notify = false
 	if h.m.notify("t", "b") != nil {
 		t.Error("off sends nothing")
 	}
@@ -172,18 +158,6 @@ func TestTerminalAndOffModes(t *testing.T) {
 	h.listTick()
 	if !strings.Contains(lastLine(h.view()), "1 new: #9 still shown") {
 		t.Errorf("off still shows the status message: %q", lastLine(h.view()))
-	}
-}
-
-func TestHerdrFailureIsReported(t *testing.T) {
-	h := refreshHarness(t, 1)
-	h.m.opts.Notify = Notifier{Mode: "herdr", Herdr: func(context.Context, string, string) error {
-		return context.DeadlineExceeded
-	}}
-	addIssue(h, "alpha", 9, "x", 7)
-	h.listTick()
-	if !strings.Contains(lastLine(h.view()), "notification failed") {
-		t.Errorf("status = %q", lastLine(h.view()))
 	}
 }
 

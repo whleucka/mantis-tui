@@ -28,11 +28,10 @@ type Options struct {
 	SaveLastHost func(name string) error
 	OpenURL      func(url string) error
 	Seen         *config.Seen // read state; nil keeps it in memory only
-	Notify       Notifier
-	// RunInPane runs a shell command in a new terminal pane named label
-	// ("" leaves it unnamed): a herdr pane to the right or below, or a new
-	// kitty window. nil when neither is available.
-	RunInPane func(ctx context.Context, command, label string, right bool) error
+	Notify       bool         // send new-issue alerts as terminal notifications
+	// RunInPane runs a shell command in a new kitty window named label
+	// ("" leaves it unnamed); nil when kitty remote control isn't available.
+	RunInPane func(ctx context.Context, command, label string) error
 	// IssueCommand is the shell command that runs mantis-tui on one issue,
 	// for opening it in a new pane; nil when there is none.
 	IssueCommand func(host string, id int) string
@@ -353,10 +352,6 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case newIssuesMsg:
 		return m, m.onNewIssues(msg)
-
-	case notifyFailedMsg:
-		m.status.err("notification failed: " + m.redact(msg.err.Error()))
-		return m, nil
 
 	case paletteRunMsg:
 		return m, msg.run(m)

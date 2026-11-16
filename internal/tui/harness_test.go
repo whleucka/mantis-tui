@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -22,6 +23,8 @@ type harness struct {
 
 	mu    sync.Mutex
 	saved []string // SaveLastHost calls
+
+	notes []string // OSC 9 notifications written to the terminal
 }
 
 // testNow is the harness clock.
@@ -112,6 +115,10 @@ func (h *harness) send(msgs ...tea.Msg) {
 		case tea.QuitMsg:
 			h.quit = true
 			continue
+		case tea.RawMsg:
+			if s, ok := msg.Msg.(string); ok && strings.HasPrefix(s, "\x1b]9;") {
+				h.notes = append(h.notes, strings.TrimSuffix(strings.TrimPrefix(s, "\x1b]9;"), "\x07"))
+			}
 		}
 		next, cmd := h.m.Update(msg)
 		h.m = next.(*Model)
