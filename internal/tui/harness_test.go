@@ -25,6 +25,7 @@ type harness struct {
 	saved []string // SaveLastHost calls
 
 	notes []string // OSC 9 notifications written to the terminal
+	kitty []string // OSC 99 notifications, raw
 }
 
 // testNow is the harness clock.
@@ -118,6 +119,8 @@ func (h *harness) send(msgs ...tea.Msg) {
 		case tea.RawMsg:
 			if s, ok := msg.Msg.(string); ok && strings.HasPrefix(s, "\x1b]9;") {
 				h.notes = append(h.notes, strings.TrimSuffix(strings.TrimPrefix(s, "\x1b]9;"), "\x07"))
+			} else if ok && strings.HasPrefix(s, "\x1b]99;") {
+				h.kitty = append(h.kitty, s)
 			}
 		}
 		next, cmd := h.m.Update(msg)

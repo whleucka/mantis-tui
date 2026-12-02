@@ -29,6 +29,7 @@ type Options struct {
 	OpenURL      func(url string) error
 	Seen         *config.Seen // read state; nil keeps it in memory only
 	Notify       bool         // send new-issue alerts as terminal notifications
+	Kitty        bool         // the terminal is kitty: alerts use OSC 99, and a click opens the issue
 	// RunInPane runs a shell command in a new kitty window named label
 	// ("" leaves it unnamed); nil when kitty remote control isn't available.
 	RunInPane func(ctx context.Context, command, label string) error
@@ -188,6 +189,9 @@ type Model struct {
 	clipboard    func(string) tea.Cmd
 	img          inlineImages  // thumbnails in the issue view
 	code         *chroma.Style // <pre> highlighting; follows the background on "auto"
+
+	alerts   map[string]alert // sent kitty notifications by id, for clicks
+	alertSeq int
 }
 
 // Messages. Anything tied to a host carries its name so responses that
@@ -222,6 +226,7 @@ func New(opts Options) *Model {
 		now:          time.Now,
 		clipboard:    tea.SetClipboard,
 		img:          newInlineImages(),
+		alerts:       map[string]alert{},
 	}
 	m.code = codeStyle(m.codeTheme(), false)
 	return m
@@ -333,6 +338,11 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case uv.KittyGraphicsEvent, uv.CellSizeEvent, uv.PixelSizeEvent:
 		return m, m.onTerminalReply(msg)
+	case uv.UnknownOscEvent:
+		if id, ok := clickedAlert(string(msg)); ok {
+			return m, m.onAlertClicked(id)
+		}
+		return m, nil
 
 	case batchProgressMsg:
 		if msg.batch != m.batchID || !m.isCurrent(msg.host) {

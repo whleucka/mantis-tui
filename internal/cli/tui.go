@@ -49,6 +49,7 @@ func (o *globalOpts) runTUI(cmd *cobra.Command) error {
 		OpenURL:      o.deps.openURL,
 		Seen:         config.LoadSeen(config.DefaultSeenPath(os.Getenv)),
 		Notify:       cfg.UI.Notify == "terminal",
+		Kitty:        os.Getenv("KITTY_WINDOW_ID") != "" || os.Getenv("TERM") == "xterm-kitty",
 		RunInPane:    paneRunnerFor(os.Getenv, exec.LookPath, cwd, execRun),
 		IssueCommand: o.issueCommand(),
 		FilesDir:     config.DefaultFilesDir(os.Getenv),

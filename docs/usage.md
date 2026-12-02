@@ -159,8 +159,11 @@ refreshes on `list.auto_refresh`, including hosts you aren't looking at.
 When an issue appears in a list that wasn't there before, the status bar
 says so ("2 new on work: #41 …") and a notification goes out:
 
-- `notify = "terminal"` uses the terminal's own notification (OSC 9: iTerm2,
-  WezTerm, Ghostty, kitty, Windows Terminal).
+- `notify = "terminal"` uses the terminal's own notification. In kitty it
+  has a title and a line per issue, and clicking it brings mantis-tui forward
+  and opens the issue (or, for several, the host's list with the first one
+  selected). Other terminals get a one-line OSC 9 (iTerm2, WezTerm, Ghostty,
+  Windows Terminal) with no click action.
 - `"off"` keeps only the status bar.
 
 Issues you reported or just created don't count, and neither does the first
