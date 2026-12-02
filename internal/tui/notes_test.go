@@ -158,7 +158,7 @@ func TestAddNoteFromIssueViewReloadsIt(t *testing.T) {
 	}
 }
 
-func TestAddedNoteIsScrolledTo(t *testing.T) {
+func TestAddedNoteScrollsToTheEnd(t *testing.T) {
 	t.Setenv("TMPDIR", t.TempDir())
 	hosts := testHosts()
 	h := newHarnessWith(t, &hosts[0], func(name string, f *mantistest.Fake) {
@@ -169,22 +169,22 @@ func TestAddedNoteIsScrolledTo(t *testing.T) {
 		}
 		f.Issues[3] = is
 	}, nil)
-	stubEditor(h, "The newest one.\n")
+	// Taller than the window, so its end is below the fold from its header.
+	stubEditor(h, "The newest one.\n\n"+strings.Repeat("more\n\n", 40)+"Its last line.\n")
 	h.keys("enter", "tab") // #3, on the history tab
 	h.keys("r", "enter")
 	iv := h.m.cur.issue
-	id := h.fakes["alpha"].Issues[3].Notes[30].ID
 	if iv.tab != tabNotes {
 		t.Error("adding a note should switch to the notes tab")
 	}
-	if line, ok := iv.noteLines[id]; !ok || iv.vp.YOffset() != min(line, iv.vp.TotalLineCount()-iv.vp.Height()) {
-		t.Errorf("offset = %d, want note %d's line %d", iv.vp.YOffset(), id, line)
+	if !iv.vp.AtBottom() {
+		t.Errorf("offset = %d, want the end of the issue", iv.vp.YOffset())
 	}
-	if !strings.Contains(h.view(), "The newest one.") {
-		t.Errorf("new note not in view:\n%s", h.view())
+	if !strings.Contains(h.view(), "Its last line.") {
+		t.Errorf("end of the new note not in view:\n%s", h.view())
 	}
-	if iv.focusNote != 0 {
-		t.Error("focus should be used up by the reload")
+	if iv.toBottom {
+		t.Error("the scroll should be used up by the reload")
 	}
 }
 

@@ -169,7 +169,7 @@ func (m *Model) onNoteAdded(msg noteAddedMsg) tea.Cmd {
 		status = errCmd(msg.host, msg.err)
 	}
 	if hv := m.hosts[msg.host]; hv != nil && hv.issue != nil && hv.issue.id == msg.issueID {
-		hv.issue.tab, hv.issue.focusNote = tabNotes, msg.note.ID // show it once reloaded
+		hv.issue.tab, hv.issue.toBottom = tabNotes, true // show it once reloaded
 	}
 	return tea.Batch(status, m.markSeenFromServer(msg.host, msg.issueID), m.reloadIssue(msg.host, msg.issueID))
 }

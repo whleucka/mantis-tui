@@ -35,9 +35,8 @@ type issueModel struct {
 	loaded bool
 
 	tabLine   int              // content line of the Notes/History labels; -1 before load
-	noteLines map[int]int      // note id → content line of its header, notes tab only
 	fileLines map[int]fileSpan // content line → the attachment name on it, for mouse clicks
-	focusNote int              // note to scroll to on the next load, e.g. one just added
+	toBottom  bool             // scroll to the end on the next load, e.g. after adding a note
 	look      issueLook        // clock and colours for the last render
 
 	interval time.Duration
@@ -118,11 +117,11 @@ func (iv *issueModel) handleMsg(m *Model, msg issueLoadedMsg) tea.Cmd {
 	iv.issue, iv.err, iv.loaded = msg.issue, nil, true
 	offset := iv.vp.YOffset() // keep the reading position across refreshes
 	iv.render(m)
-	if line, ok := iv.noteLines[iv.focusNote]; ok {
-		offset = line
-	}
-	iv.focusNote = 0
 	iv.vp.SetYOffset(offset)
+	if iv.toBottom { // a new note is the last thing on the notes tab
+		iv.vp.GotoBottom()
+		iv.toBottom = false
+	}
 	return tea.Batch(m.markSeen(iv.sess.Host.Name, *iv.issue), m.loadThumbs(iv))
 }
 
@@ -208,7 +207,7 @@ func (iv *issueModel) content(w int) string {
 		return styleMuted.Render(fmt.Sprintf("Loading issue #%d…", iv.id))
 	}
 	s, lines := renderIssueTabs(iv.issue, iv.tab, w, iv.look)
-	iv.tabLine, iv.noteLines, iv.fileLines = lines.tab, lines.notes, lines.files
+	iv.tabLine, iv.fileLines = lines.tab, lines.files
 	return s
 }
 
@@ -239,7 +238,6 @@ func renderIssue(is *mantis.Issue, tab, w int, lk issueLook) string {
 // issueLines are content lines of a rendered issue.
 type issueLines struct {
 	tab   int              // the tab labels, for mouse clicks
-	notes map[int]int      // note id → its header line, for scrolling to a note
 	files map[int]fileSpan // line → the attachment name on it
 }
 
@@ -248,7 +246,7 @@ type issueLines struct {
 type fileSpan struct{ id, from, to int }
 
 // renderIssueTabs is renderIssue that also returns where the tab labels and
-// notes are.
+// attachment names are.
 func renderIssueTabs(is *mantis.Issue, tab, w int, lk issueLook) (string, issueLines) {
 	var b strings.Builder
 	lines := issueLines{files: map[int]fileSpan{}}
@@ -335,7 +333,6 @@ func renderIssueTabs(is *mantis.Issue, tab, w int, lk issueLook) (string, issueL
 	}
 
 	if tab != tabHistory {
-		lines.notes = make(map[int]int, len(is.Notes))
 		if len(is.Notes) == 0 {
 			b.WriteString(styleMuted.Render("No notes. "+keyOf(actAddNote)+" adds one.") + "\n")
 		}
@@ -348,7 +345,6 @@ func renderIssueTabs(is *mantis.Issue, tab, w int, lk issueLook) (string, issueL
 				meta = append(meta, n.TimeTracking.Duration)
 			}
 			meta = append(meta, fmt.Sprintf("note %d", n.ID))
-			lines.notes[n.ID] = strings.Count(b.String(), "\n")
 			b.WriteString(styleGroup.Render("── "+strings.Join(meta, " · ")) + "\n")
 			b.WriteString(renderBody(n.Text, w, lk.code) + "\n")
 			for _, a := range n.Attachments {

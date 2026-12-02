@@ -175,9 +175,12 @@ func (m *Model) onThumbSent(s thumbSent) {
 	t.lines, t.ready = graphics.Placeholder(s.id, s.cols, s.rows), true
 	if m.cur != nil && m.cur.issue != nil && strings.HasPrefix(s.key, m.cur.sess.Host.Name+"/") {
 		iv := m.cur.issue
-		offset := iv.vp.YOffset()
+		offset, atBottom := iv.vp.YOffset(), iv.vp.AtBottom()
 		iv.render(m)
 		iv.vp.SetYOffset(offset)
+		if atBottom { // stay at the end, e.g. on a note just added
+			iv.vp.GotoBottom()
+		}
 	}
 }
 
